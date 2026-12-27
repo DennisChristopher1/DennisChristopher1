@@ -1,0 +1,40 @@
+func pindahLegal(T *tabTiang, a, b int) {
+	if T[a].jumlah == 0 {
+		pindah(T, b, a)
+	} else if T[b].jumlah == 0 {
+		pindah(T, a, b)
+	} else if T[a].isi[T[a].jumlah-1] < T[b].isi[T[b].jumlah-1] {
+		pindah(T, a, b)
+	} else {
+		pindah(T, b, a)
+	}
+}
+
+func hanoiIteratif(T *tabTiang, n int) int {
+	var i, total, bantu, tujuan, langkah int
+
+	total = 1
+	for i = 0; i < n; i++ {
+		total = total * 2
+	}
+	total = total - 1
+
+	bantu = 1
+	tujuan = 2
+	if n%2 == 0 {
+		bantu = 2
+		tujuan = 1
+	}
+
+	for langkah = 1; langkah <= total; langkah++ {
+		if langkah%3 == 1 {
+			pindahLegal(T, 0, tujuan)
+		} else if langkah%3 == 2 {
+			pindahLegal(T, 0, bantu)
+		} else {
+			pindahLegal(T, bantu, tujuan)
+		}
+	}
+
+	return total
+}
