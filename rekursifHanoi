@@ -1,0 +1,13 @@
+func hanoiRekursif(T *tabTiang, n, asal, tujuan, bantu int) int {
+	var sebelum, sesudah int
+
+	if n == 0 {
+		return 0
+	}
+
+	sebelum = hanoiRekursif(T, n-1, asal, bantu, tujuan)
+	pindah(T, asal, tujuan)
+	sesudah = hanoiRekursif(T, n-1, bantu, tujuan, asal)
+
+	return sebelum + 1 + sesudah
+}
