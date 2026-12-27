@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menara Hanoi - Iteratif vs Rekursif</title>
+<style>
+body { font-family: Arial, sans-serif; max-width: 820px; margin: 30px auto; padding: 0 15px; color: #222; }
+h1 { color: #1f4e79; }
+.kotak { background: #eef4fb; padding: 15px; border-radius: 8px; }
+label { margin-right: 14px; }
+button { background: #1f4e79; color: white; border: 0; padding: 8px 18px; border-radius: 5px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #bbb; padding: 5px 8px; text-align: right; }
+th { background: #1f4e79; color: white; }
+#pesan { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>Menara Hanoi: Iteratif vs Rekursif</h1>
+<p>Studi kasus Pendidikan. Contoh n = 6 berasal dari 6 tingkat pendidikan orang tua
+pada dataset Students Performance in Exams.</p>
+
+<div class="kotak">
+  <p>Metode:</p>
+  <label><input type="radio" name="metode" id="iteratif"> Iteratif</label>
+  <label><input type="radio" name="metode" id="rekursif"> Rekursif</label>
+  <label><input type="radio" name="metode" id="keduanya" checked> Bandingkan keduanya</label>
+  <p>Jumlah piringan maksimum (1-25):
+    <input type="number" id="n" min="1" max="25" value="25">
+    <button id="tombol" onclick="jalankan()">Jalankan</button></p>
+</div>
+<p id="pesan"></p>
+<div id="tabel"></div>
+<div id="grafik"></div>
+
+<script>
+var MAKS = 25;
+
+var tiang = [new Array(MAKS), new Array(MAKS), new Array(MAKS)];
+var jumlah = [0, 0, 0];      // banyaknya piringan di setiap tiang
+var perpindahan = 0;         // banyaknya perpindahan
+
+var waktuIteratif = new Array(MAKS + 1);
+var waktuRekursif = new Array(MAKS + 1);
+
+// Algoritma //
+function siapkanTiang(n) {
+  var i;
+  for (i = 0; i < n; i++) {
+    tiang[0][i] = n - i;
+  }
+  jumlah[0] = n;
+  jumlah[1] = 0;
+  jumlah[2] = 0;
+  perpindahan = 0;
+}
+
+// Memindahkan piringan paling atas dari satu tiang ke tiang lain //
+function pindah(dari, ke) {
+  var piringan = tiang[dari][jumlah[dari] - 1];
+  jumlah[dari] = jumlah[dari] - 1;
+  tiang[ke][jumlah[ke]] = piringan;
+  jumlah[ke] = jumlah[ke] + 1;
+  perpindahan = perpindahan + 1;
+}
+
+function hanoiRekursif(n, asal, tujuan, bantu) {
+  if (n == 0) {
+    return;
+  }
+  hanoiRekursif(n - 1, asal, bantu, tujuan);
+  pindah(asal, tujuan);
+  hanoiRekursif(n - 1, bantu, tujuan, asal);
+}
+
+// Melakukan satu perpindahan antar 2 tiang //
+function pindahLegal(a, b) {
+  if (jumlah[a] == 0) {
+    pindah(b, a);
+  } else if (jumlah[b] == 0) {
+    pindah(a, b);
+  } else if (tiang[a][jumlah[a] - 1] < tiang[b][jumlah[b] - 1]) {
+    pindah(a, b);
+  } else {
+    pindah(b, a);
+  }
+}
+
+function hanoiIteratif(n) {
+  var i;
+  var total = 1;
+  for (i = 0; i < n; i++) {
+    total = total * 2;
+  }
+  total = total - 1;
+
+  // kalau n ganjil, tujuan pertama = C kalau genap = B //
+  var bantu = 1;
+  var tujuan = 2;
+  if (n % 2 == 0) {
+    bantu = 2;
+    tujuan = 1;
+  }
+
+  var langkah;
+  for (langkah = 1; langkah <= total; langkah++) {
+    if (langkah % 3 == 1) {
+      pindahLegal(0, tujuan);
+    } else if (langkah % 3 == 2) {
+      pindahLegal(0, bantu);
+    } else {
+      pindahLegal(bantu, tujuan);
+    }
+  }
+}
+
+
+// Rata-rata running time mikrodetik //
+function ukurWaktu(n, metode) {
+  // Untuk n kecil, algoritma terlalu cepat sehingga diulang berkali-kali.
+  var sekaliUkur = 1;
+  if (n <= 10) {
+    sekaliUkur = 1000;
+  } else if (n <= 15) {
+    sekaliUkur = 20;
+  }
+
+  var banyak = 0;
+  var i;
+  var mulai = performance.now();   // satuan milidetik
+
+  while (banyak < 3 || performance.now() - mulai < 50) {
+    for (i = 0; i < sekaliUkur; i++) {
+      siapkanTiang(n);
+      if (metode == "iteratif") {
+        hanoiIteratif(n);
+      } else {
+        hanoiRekursif(n, 0, 2, 1);
+      }
+    }
+    banyak = banyak + sekaliUkur;
+  }
+
+  return (performance.now() - mulai) * 1000 / banyak;
+}
+
+// ---------- TAMPILAN ---------- //
+
+function jalankan() {
+  var n = Number(document.getElementById("n").value);
+  var pesan = document.getElementById("pesan");
+  document.getElementById("tabel").innerHTML = "";
+  document.getElementById("grafik").innerHTML = "";
+
+  if (n < 1 || n > MAKS || n % 1 != 0) {
+    pesan.innerHTML = "Jumlah piringan harus antara 1 sampai 25.";
+    return;
+  }
+
+  var pakaiIteratif = !document.getElementById("rekursif").checked;
+  var pakaiRekursif = !document.getElementById("iteratif").checked;
+
+  pesan.innerHTML = "Sedang menghitung...";
+  document.getElementById("tombol").disabled = true;
+
+  // Ditunda sebentar untuk tulisan sedang menghitung //
+  setTimeout(function () {
+    ukurWaktu(20, "iteratif");
+    ukurWaktu(20, "rekursif");
+
+    var i;
+    for (i = 1; i <= n; i++) {
+      if (pakaiIteratif) {
+        waktuIteratif[i] = ukurWaktu(i, "iteratif");
+      }
+      if (pakaiRekursif) {
+        waktuRekursif[i] = ukurWaktu(i, "rekursif");
+      }
+    }
+
+    tampilkanTabel(n, pakaiIteratif, pakaiRekursif);
+    document.getElementById("grafik").innerHTML =
+      buatGrafik(n, pakaiIteratif, pakaiRekursif, false) +
+      buatGrafik(n, pakaiIteratif, pakaiRekursif, true);
+
+    pesan.innerHTML = "";
+    document.getElementById("tombol").disabled = false;
+  }, 50);
+}
+
+function tampilkanTabel(n, pakaiIteratif, pakaiRekursif) {
+  var isi = "<h2>Tabel Running Time</h2><table><tr><th>n</th><th>Perpindahan</th>";
+  if (pakaiIteratif) { isi += "<th>Iteratif (mikrodetik)</th>"; }
+  if (pakaiRekursif) { isi += "<th>Rekursif (mikrodetik)</th>"; }
+  isi += "</tr>";
+
+  var i;
+  var langkah = 1;
+  for (i = 1; i <= n; i++) {
+    isi += "<tr><td>" + i + "</td><td>" + langkah + "</td>";
+    if (pakaiIteratif) { isi += "<td>" + waktuIteratif[i].toFixed(3) + "</td>"; }
+    if (pakaiRekursif) { isi += "<td>" + waktuRekursif[i].toFixed(3) + "</td>"; }
+    isi += "</tr>";
+    langkah = 2 * langkah + 1;
+  }
+  document.getElementById("tabel").innerHTML = isi + "</table>";
+}
+
+function skala(waktu, logaritma) {
+  if (logaritma) {
+    return Math.log10(waktu * 1000 + 1);   
+  }
+  return waktu;
+}
+
+function posisiX(i, n) {
+  return 70 + (i - 1) * 700 / n;
+}
+
+function buatGaris(n, data, terbesar, logaritma, warna) {
+  var isi = "";
+  var i;
+  for (i = 1; i <= n; i++) {
+    var x = posisiX(i, n);
+    var y = 320 - skala(data[i], logaritma) / terbesar * 280;
+    if (i > 1) {
+      var yLama = 320 - skala(data[i - 1], logaritma) / terbesar * 280;
+      isi += "<line x1='" + posisiX(i - 1, n) + "' y1='" + yLama + "' x2='" + x +
+        "' y2='" + y + "' stroke='" + warna + "' stroke-width='2'/>";
+    }
+    isi += "<circle cx='" + x + "' cy='" + y + "' r='3' fill='" + warna + "'/>";
+  }
+  return isi;
+}
+
+function buatGrafik(n, pakaiIteratif, pakaiRekursif, logaritma) {
+  var terbesar = 0;
+  var i;
+  for (i = 1; i <= n; i++) {
+    if (pakaiIteratif) { terbesar = Math.max(terbesar, skala(waktuIteratif[i], logaritma)); }
+    if (pakaiRekursif) { terbesar = Math.max(terbesar, skala(waktuRekursif[i], logaritma)); }
+  }
+
+  var isi = "<h2>Grafik Skala " + (logaritma ? "Logaritma" : "Biasa") + "</h2>";
+  isi += "<svg width='100%' viewBox='0 0 800 370' font-size='12'>";
+  isi += "<line x1='70' y1='320' x2='780' y2='320' stroke='black'/>";
+  isi += "<line x1='70' y1='30' x2='70' y2='320' stroke='black'/>";
+
+  for (i = 0; i <= 4; i++) {
+    var nilai = terbesar * i / 4;
+    if (logaritma) {
+      nilai = (Math.pow(10, nilai) - 1) / 1000;
+    }
+    isi += "<text x='64' y='" + (324 - i * 70) + "' text-anchor='end'>" +
+      Number(nilai.toPrecision(3)) + "</text>";
+  }
+  for (i = 1; i <= n; i++) {
+    isi += "<text x='" + posisiX(i, n) + "' y='336' text-anchor='middle'>" + i + "</text>";
+  }
+
+  if (pakaiIteratif) {
+    isi += buatGaris(n, waktuIteratif, terbesar, logaritma, "#1f77b4");
+    isi += "<text x='90' y='45' fill='#1f77b4'>Iteratif</text>";
+  }
+  if (pakaiRekursif) {
+    isi += buatGaris(n, waktuRekursif, terbesar, logaritma, "#d62728");
+    isi += "<text x='90' y='62' fill='#d62728'>Rekursif</text>";
+  }
+  isi += "<text x='10' y='18'>Waktu (mikrodetik)</text>";
+  isi += "<text x='425' y='360' text-anchor='middle'>Jumlah piringan (n)</text></svg>";
+  return isi;
+}
+</script>
+</body>
+</html>
